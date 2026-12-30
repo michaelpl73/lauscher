@@ -192,17 +192,18 @@ const total = () => loaded === S.current?.key && isFinite(audio.duration) ? audi
 
 function meta() {
   const c = S.current; $('#mini').hidden = !c; if (!c) return;
+  $('#full').style.setProperty('--art', art(c.art, 200) ? `url("${art(c.art, 200)}")` : 'none');
   setImg($('#miniArt'), c.art, 160); setImg($('#fullArt'), c.art, 600);
   $('#miniTitle').textContent = $('#fullTitle').textContent = c.title;
   $('#miniPod').textContent = $('#fullPod').textContent = c.podTitle;
   $('#fullPod').href = '#/p/' + encodeURIComponent(c.podId); $('#fullDesc').textContent = c.desc;
   if (!N && 'mediaSession' in navigator && 'MediaMetadata' in window) navigator.mediaSession.metadata = new MediaMetadata({ title: c.title, artist: c.podTitle, artwork: web(c.art) ? [{ src: art(c.art, 512), sizes: '512x512' }] : [] });
 }
-function setBtn(b, on, label) { if (b.dataset.on !== String(on)) { b.dataset.on = on; b.replaceChildren(icon(on ? 'pause' : 'play')); } b.setAttribute('aria-label', (on ? 'Pause' : 'Abspielen') + (label ? ': ' + label : '')); }
+function setBtn(b, on, label) { if (b.dataset.on !== String(on)) { b.dataset.on = on; const old = b.querySelector('svg'), i = icon(on ? 'pause' : 'play'); old ? old.replaceWith(i) : b.prepend(i); } b.setAttribute('aria-label', (on ? 'Pause' : 'Abspielen') + (label ? ': ' + label : '')); }
 function paint() {
   const on = loaded === S.current?.key && !audio.paused;
   document.querySelectorAll('.toggle').forEach(b => { setBtn(b, on); b.classList.toggle('wait', waiting); });
-  document.querySelectorAll('.ep').forEach(li => {
+  document.querySelectorAll('[data-key]').forEach(li => {
     const me = li.dataset.key === S.current?.key; li.classList.toggle('now', me);
     const b = li.querySelector('.ep-play'); if (b) { setBtn(b, me && on, li.dataset.title); b.classList.toggle('wait', me && waiting); }
   });
@@ -213,6 +214,8 @@ let dragging = false;
 function tick() {
   if (!S.current) return;
   const t = now(), d = total(), s = $('#seek');
+  $('#full').style.setProperty('--p', d ? t / d : 0);
+  document.querySelectorAll('.now .left').forEach(e => { e.textContent = d && t > 3 ? `noch ${mins(d - t)}` : d ? mins(d) : 'Abspielen'; });
   $('#miniFill').style.width = d ? Math.min(100, t / d * 100) + '%' : 0;
   s.max = Math.max(1, Math.floor(d)); if (!dragging) { s.value = t; $('#tNow').textContent = clock(t); }
   s.setAttribute('aria-valuetext', `${clock(t)} von ${clock(d)}`);
@@ -239,7 +242,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) store
 
 document.querySelectorAll('.toggle').forEach(b => b.onclick = () => toggle());
 document.querySelectorAll('[data-skip]').forEach(b => b.onclick = () => seekTo(now() + +b.dataset.skip));
-$('#seek').addEventListener('input', e => { dragging = true; $('#tNow').textContent = clock(e.target.value); });
+$('#seek').addEventListener('input', e => { dragging = true; $('#full').style.setProperty('--p', e.target.value / e.target.max); $('#tNow').textContent = clock(e.target.value); });
 $('#seek').addEventListener('change', e => { dragging = false; seekTo(+e.target.value); });
 $('#rate').value = String(S.rate);
 $('#rate').onchange = e => { S.rate = +e.target.value; audio.defaultPlaybackRate = audio.playbackRate = S.rate; save(); };
@@ -287,16 +290,21 @@ function failed(text) { const e = empty('Das hat nicht geklappt', text || (navig
 const limit = e => e?.status === 403 || e?.status === 429 ? 'Zu viele Anfragen an das Podcast-Verzeichnis. Warte etwa eine Minute und versuche es dann erneut.' : '';
 const loading = () => h('p', { class: 'load', role: 'status' }, 'Wird geladen …');
 
-function info(ep, withPod) {
-  const p = prog(ep.key), dur = ep.dur || p.d;
-  const time = p.done && !p.t ? 'Gehört' : p.t > 3 && dur ? `noch ${mins(dur - p.t)}` : dur ? mins(dur) : '';
-  return [withPod && ep.podTitle, day(ep.date), time].filter(Boolean).join(' · ');
+function left(ep) {
+  const p = prog(ep.key), dur = p.d || ep.dur;
+  return p.done && !p.t ? 'Gehört' : p.t > 3 && dur ? `noch ${mins(dur - p.t)}` : dur ? mins(dur) : 'Abspielen';
+}
+// Abspielknopf, der gleich die Restzeit zeigt
+function playBtn(ep) { const b = h('button', { class: 'ep-play', onclick: () => toggle(ep) }, h('span', { class: 'left' }, left(ep))); setBtn(b, false, ep.title); return b; }
+function card(ep) {
+  const li = h('li', { 'data-key': ep.key, 'data-title': ep.title }, image(ep.art, 400), h('b', {}, ep.title), h('small', {}, ep.podTitle), playBtn(ep));
+  li._ep = ep; return li;
 }
 function row(ep, { withArt, remove } = {}) {
-  const p = prog(ep.key), dur = p.d || ep.dur, queued = () => S.queue.some(e => e.key === ep.key);
+  const p = prog(ep.key), queued = () => S.queue.some(e => e.key === ep.key);
   const desc = h('p', { hidden: true }, ep.desc || 'Zu dieser Folge gibt es keine Beschreibung.');
   const text = h('button', { class: 'ep-text', 'aria-expanded': 'false', onclick: () => { desc.hidden = !desc.hidden; text.setAttribute('aria-expanded', String(!desc.hidden)); } },
-    h('b', {}, ep.title), h('small', {}, info(ep, withArt)), p.t > 3 && dur ? h('span', { class: 'prog' }, (() => { const i = h('i'); i.style.width = Math.min(100, p.t / dur * 100) + '%'; return i; })()) : null);
+    h('b', {}, ep.title), withArt && h('small', {}, ep.podTitle));
   const q = h('button', { class: 'icon' });
   const paintQ = () => { const on = queued(); q.classList.toggle('on', on); q.replaceChildren(icon(remove ? 'x' : on ? 'check' : 'queue')); q.setAttribute('aria-label', `${on ? 'Von der Warteliste entfernen' : 'Auf die Warteliste'}: ${ep.title}`); };
   q.onclick = () => {
@@ -306,12 +314,12 @@ function row(ep, { withArt, remove } = {}) {
     save(); remove ? render() : paintQ();
   };
   paintQ();
-  const play = h('button', { class: 'round ep-play', onclick: () => toggle(ep) }); setBtn(play, false, ep.title);
-  const li = h('li', { class: 'ep' + (withArt ? ' with-art' : '') + (p.done && !p.t ? ' done' : ''), 'data-key': ep.key, 'data-title': ep.title }, ...(withArt ? [image(ep.art, 160), text, q, play] : [play, text, q]), desc);
-  li._ep = ep; li._withArt = withArt;
+  const li = h('li', { class: 'ep' + (withArt ? ' with-art' : '') + (p.done && !p.t ? ' done' : ''), 'data-key': ep.key, 'data-title': ep.title },
+    withArt && image(ep.art, 160), text, h('div', { class: 'acts' }, playBtn(ep), h('small', {}, day(ep.date)), q), desc);
+  li._ep = ep;
   return li;
 }
-function refreshRows() { document.querySelectorAll('.ep').forEach(li => { const p = prog(li._ep.key); li.classList.toggle('done', !!p.done && !p.t); li.querySelector('small').textContent = info(li._ep, li._withArt); if (!p.t) li.querySelector('.prog')?.remove(); }); }
+function refreshRows() { document.querySelectorAll('[data-key]').forEach(li => { const p = prog(li._ep.key); li.classList.toggle('done', !!p.done && !p.t); li.querySelector('.left').textContent = left(li._ep); }); tick(); }
 
 /* ---------- Seiten ---------- */
 let genre = '', runId = 0;
@@ -326,13 +334,13 @@ function searchForm(q) {
     e.preventDefault(); const v = i.value.trim(); i.blur(); if (!v) return void (location.hash = '#/');
     const next = /^https?:\/\//i.test(v) ? podUrl('rss:' + web(v)) : '#/suche/' + encodeURIComponent(v);
     location.hash === next ? render() : location.hash = next;
-  } }, i, h('button', { class: 'btn' }, 'Suchen'));
+  } }, i, h('button', { 'aria-label': 'Suchen' }, icon('search')));
 }
 const pages = {
   async home(v, alive) {
-    const open = S.recent.filter(e => prog(e.key).t > 30 && e.key !== S.current?.key).slice(0, 3);
-    v.append(h('h1', {}, 'Was möchtest du hören?'), searchForm());
-    if (open.length) v.append(h('h2', {}, 'Weiterhören'), h('ul', { class: 'eps' }, open.map(e => row(e, { withArt: true }))));
+    const open = S.recent.filter(e => prog(e.key).t > 30 && e.key !== S.current?.key).slice(0, 8);
+    v.append(h('h1', {}, 'Entdecken'), searchForm());
+    if (open.length) v.append(h('h2', {}, 'Weiterhören'), h('ul', { class: 'shelf' }, open.map(card)));
     const box = h('div'), chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Kategorie' });
     const country = h('select', { 'aria-label': 'Land der Charts', onchange: e => { S.country = e.target.value; save(); show(); } }, [['de', 'Deutschland'], ['at', 'Österreich'], ['ch', 'Schweiz']].map(([c, n]) => h('option', { value: c, selected: c === S.country }, n)));
     let n = 0;
@@ -342,7 +350,7 @@ const pages = {
       try { const p = await charts(genre); out = p.length ? grid(p) : empty('Keine Podcasts gefunden', 'In dieser Kategorie gibt es gerade keine Charts.'); } catch (e) { out = failed(limit(e)); }
       if (alive() && me === n) box.replaceChildren(out);
     };
-    v.append(h('div', { class: 'head' }, h('h2', {}, 'Beliebte Podcasts'), country), chips, h('br'), box);
+    v.append(h('div', { class: 'head' }, h('h2', {}, 'Charts'), country), chips, box);
     await show();
   },
   async suche(v, alive, q) {

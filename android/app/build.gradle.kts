@@ -35,7 +35,7 @@ kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarg
 
 // Die Oberfläche ist dieselbe wie in der Web-App im Hauptordner.
 val copyWeb by tasks.registering(Sync::class) {
-    from(rootProject.file("..")) { include("index.html", "app.js", "style.css", "icon.svg", "icon-192.png", "manifest.webmanifest") }
+    from(rootProject.file("..")) { include("index.html", "app.js", "style.css", "icon.svg", "fonts/**", "icon-192.png", "manifest.webmanifest") }
     into(layout.buildDirectory.dir("webassets/web"))
 }
 tasks.named("preBuild") { dependsOn(copyWeb) }

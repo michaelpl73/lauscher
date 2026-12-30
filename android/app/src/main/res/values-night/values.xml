@@ -1,5 +1,5 @@
 <resources>
-    <color name="bg">#0c1f1e</color>
+    <color name="bg">#161718</color>
     <bool name="light">false</bool>
     <style name="Theme.Lauscher" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
