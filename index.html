@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lauscher – Podcasts hören</title>
+<meta name="description" content="Podcasts suchen, abonnieren und streamen.">
+<meta name="theme-color" content="#eef2f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1f1e" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lauscher">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z" fill="currentColor"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5.5 5.5"/></symbol>
+  <symbol id="i-subs" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-6-4.5-6 4.5z"/></symbol>
+  <symbol id="i-queue" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h10M18 11v8M14.500 15h7"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+</svg>
+
+<header class="top">
+  <a class="brand" href="#/">Lauscher</a>
+  <nav class="nav" aria-label="Hauptnavigation">
+    <a href="#/" data-nav="home"><svg><use href="#i-search"/></svg>Entdecken</a>
+    <a href="#/abos" data-nav="abos"><svg><use href="#i-subs"/></svg>Abos</a>
+    <a href="#/liste" data-nav="liste"><svg><use href="#i-list"/></svg>Warteliste</a>
+  </nav>
+</header>
+
+<main id="view" tabindex="-1"></main>
+
+<section class="mini" id="mini" aria-label="Wiedergabe" hidden>
+  <div class="mini-bar"><i id="miniFill"></i></div>
+  <button class="mini-info" id="miniOpen" aria-label="Player öffnen"><img id="miniArt" alt=""><span><b id="miniTitle"></b><small id="miniPod"></small></span></button>
+  <button class="skip" data-skip="-15" aria-label="15 Sekunden zurück">−15</button>
+  <button class="round toggle" aria-label="Abspielen"></button>
+  <button class="skip" data-skip="30" aria-label="30 Sekunden vor">+30</button>
+</section>
+
+<dialog id="full" aria-label="Player">
+  <div class="full-in">
+    <button class="icon close" id="fullClose" aria-label="Player schließen"><svg><use href="#i-down"/></svg></button>
+    <img id="fullArt" alt="">
+    <h2 id="fullTitle"></h2>
+    <a id="fullPod" href="#/"></a>
+    <input type="range" id="seek" min="0" max="100" value="0" step="1" aria-label="Position">
+    <div class="times"><span id="tNow">0:00</span><span id="tLeft"></span></div>
+    <div class="ctrl">
+      <button class="skip" data-skip="-15" aria-label="15 Sekunden zurück">−15</button>
+      <button class="round big toggle" aria-label="Abspielen"></button>
+      <button class="skip" data-skip="30" aria-label="30 Sekunden vor">+30</button>
+    </div>
+    <div class="opts">
+      <label>Tempo<select id="rate"><option value="0.8">0,8×</option><option value="1">1×</option><option value="1.2">1,2×</option><option value="1.5">1,5×</option><option value="1.75">1,75×</option><option value="2">2×</option></select></label>
+      <label>Einschlaftimer<select id="sleep"><option value="0">Aus</option><option value="5">5 Min.</option><option value="15">15 Min.</option><option value="30">30 Min.</option><option value="45">45 Min.</option><option value="60">60 Min.</option><option value="end">Ende der Folge</option></select></label>
+    </div>
+    <p id="fullDesc"></p>
+  </div>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<audio id="audio" preload="none"></audio>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Lauscher</string>
+    <color name="bg">#eef2f1</color>
+    <color name="deep">#0f3231</color>
+    <bool name="light">true</bool>
+    <style name="Theme.Lauscher" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>
